@@ -3,8 +3,7 @@ uvicorn[standard]
 psycopg2-binary
 sqlalchemy
 alembic
-python-jose-cryptography
+python-jose
 passlib[bcrypt]
 python-dotenv
 pydantic
-structlog
