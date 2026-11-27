@@ -1,0 +1,2 @@
+# Database backups directory
+# Automated backups are stored here (retention configurable via BACKUP_RETENTION_DAYS)

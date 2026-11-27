@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* RTL-aware base styles */
+html[dir="rtl"] body {
+  text-align: right;
+}
+
+body {
+  @apply bg-gray-50 text-gray-900 antialiased;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
+}
+
+/* Touch-friendly tap targets */
+button, a, [role="button"] {
+  @apply min-h-[44px] min-w-[44px];
+}
+
+/* Focus visible for accessibility */
+:focus-visible {
+  @apply outline-outline ring-2 ring-saida-500 ring-offset-2;
+}
+
+/* Scrollbar customization (WebKit) */
+::-webkit-scrollbar {
+  @apply w-2 h-2;
+}
+::-webkit-scrollbar-track {
+  @apply bg-gray-100;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-400;
+}
