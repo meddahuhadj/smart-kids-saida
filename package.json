@@ -21,7 +21,6 @@
     "axios": "^1.6.0",
     "clsx": "^2.1.0",
     "tailwind-merge": "^2.2.0",
-    "lucide-react": "^3.0.0",
     "idb": "^8.0.0",
     "date-fns": "^3.3.0",
     "jspdf": "^2.5.1",
