@@ -91,9 +91,61 @@ type CompetitionCategory = {
   weight: number
   format_code: string
   format_config?: Record<string, unknown>
+  is_active?: boolean
 }
 
-type Tab = "overview" | "competitions" | "teams" | "rankings"
+type CompetitionSession = {
+  id: string
+  session_code: string
+  competition_id: string
+  team_id: string
+  device_id: string
+  quiz_id?: string | null
+  package_version?: string | null
+  started_at: string
+  ended_at?: string | null
+  event_sequence_number: number
+  answers_payload?: Record<string, unknown> | null
+  sync_status: string
+  is_validated: boolean
+  validation_notes?: string | null
+  created_at?: string
+  updated_at?: string | null
+}
+
+type ChampionReward = {
+  id: string
+  code: string
+  name_ar: string
+  name_fr: string
+  name_en: string
+  description_ar?: string | null
+  description_fr?: string | null
+  description_en?: string | null
+  reward_type: string
+  level: string
+  image_url?: string | null
+  is_active: boolean
+  created_at?: string
+}
+
+type ChampionCertificate = {
+  id: string
+  certificate_code: string
+  recipient_type: string
+  recipient_id: string
+  reward_id?: string | null
+  competition_id: string
+  title_ar: string
+  title_fr: string
+  title_en: string
+  pdf_url?: string | null
+  issued_at: string
+  is_active: boolean
+  created_at?: string
+}
+
+type Tab = "overview" | "competitions" | "teams" | "rankings" | "sessions" | "rewards"
 
 export default function ChampionsWorkspace() {
   const { i18n, t } = useTranslation()
@@ -107,6 +159,15 @@ export default function ChampionsWorkspace() {
   const [ageCategories, setAgeCategories] = useState<AgeCategory[]>([])
   const [formats, setFormats] = useState<CompetitionFormat[]>([])
   const [categories, setCategories] = useState<CompetitionCategory[]>([])
+  const [sessions, setSessions] = useState<CompetitionSession[]>([])
+  const [rewards, setRewards] = useState<ChampionReward[]>([])
+  const [certificates, setCertificates] = useState<ChampionCertificate[]>([])
+  const [sessionsLoading, setSessionsLoading] = useState(true)
+  const [rewardsLoading, setRewardsLoading] = useState(true)
+  const [certificatesLoading, setCertificatesLoading] = useState(true)
+  const [sessionsError, setSessionsError] = useState("")
+  const [rewardsError, setRewardsError] = useState("")
+  const [certificatesError, setCertificatesError] = useState("")
   const [showCategoryForm, setShowCategoryForm] = useState(false)
   const [savingCategory, setSavingCategory] = useState(false)
   const [selectedCompetitionId, setSelectedCompetitionId] = useState("")
@@ -117,6 +178,12 @@ export default function ChampionsWorkspace() {
   const load = useCallback(async () => {
     setLoading(true)
     setError("")
+    setSessionsLoading(true)
+    setRewardsLoading(true)
+    setCertificatesLoading(true)
+    setSessionsError("")
+    setRewardsError("")
+    setCertificatesError("")
     const results = await Promise.allSettled([
       api.get("/api/v1/champions/"),
       api.get("/api/v1/champions/teams"),
@@ -126,6 +193,9 @@ export default function ChampionsWorkspace() {
       api.get("/api/v1/champions/subjects"),
       api.get("/api/v1/champions/formats"),
       api.get("/api/v1/champions/age-categories"),
+      api.get("/api/v1/champions/sessions"),
+      api.get("/api/v1/champions/rewards"),
+      api.get("/api/v1/champions/certificates"),
     ])
 
     if (results.some((result) => result.status === "rejected")) {
@@ -140,7 +210,16 @@ export default function ChampionsWorkspace() {
     if (results[5].status === "fulfilled") setSubjects(Array.isArray(results[5].value.data) ? results[5].value.data : [])
     if (results[6].status === "fulfilled") setFormats(Array.isArray(results[6].value.data) ? results[6].value.data : [])
     if (results[7].status === "fulfilled") setAgeCategories(Array.isArray(results[7].value.data) ? results[7].value.data : [])
+    if (results[8].status === "fulfilled") setSessions(Array.isArray(results[8].value.data) ? results[8].value.data as CompetitionSession[] : [])
+    else setSessionsError("Les sessions n'ont pas pu être chargées.")
+    if (results[9].status === "fulfilled") setRewards(Array.isArray(results[9].value.data) ? results[9].value.data as ChampionReward[] : [])
+    else setRewardsError("Les récompenses n'ont pas pu être chargées.")
+    if (results[10].status === "fulfilled") setCertificates(Array.isArray(results[10].value.data) ? results[10].value.data as ChampionCertificate[] : [])
+    else setCertificatesError("Les certificats n'ont pas pu être chargés.")
 
+    setSessionsLoading(false)
+    setRewardsLoading(false)
+    setCertificatesLoading(false)
     setLoading(false)
   }, [])
 
@@ -179,6 +258,15 @@ export default function ChampionsWorkspace() {
   const localizedAgeCategory = (row: AgeCategory) =>
     i18n.language === "ar" ? row.name_ar : i18n.language === "en" ? row.name_en : row.name_fr
 
+  const localizedReward = (row: ChampionReward) =>
+    i18n.language === "ar" ? row.name_ar : i18n.language === "en" ? row.name_en : row.name_fr
+
+  const localizedRewardDescription = (row: ChampionReward) =>
+    i18n.language === "ar" ? row.description_ar : i18n.language === "en" ? row.description_en : row.description_fr
+
+  const localizedCertificate = (row: ChampionCertificate) =>
+    i18n.language === "ar" ? row.title_ar : i18n.language === "en" ? row.title_en : row.title_fr
+
   const municipalityName = (id: string) => {
     const municipality = municipalities.find((item) => item.id === id)
     if (!municipality) return id.slice(0, 8)
@@ -195,6 +283,22 @@ export default function ChampionsWorkspace() {
     () => municipalRankings.filter((item) => !selectedCompetitionId || item.competition_id === selectedCompetitionId),
     [municipalRankings, selectedCompetitionId],
   )
+  const filteredSessions = useMemo(
+    () => sessions.filter((item) => !selectedCompetitionId || item.competition_id === selectedCompetitionId),
+    [sessions, selectedCompetitionId],
+  )
+  const filteredCertificates = useMemo(
+    () => certificates.filter((item) => !selectedCompetitionId || item.competition_id === selectedCompetitionId),
+    [certificates, selectedCompetitionId],
+  )
+  const formatProgress = useMemo(() => {
+    const selectedCategories = categories.filter((item) => item.is_active !== false)
+    return formats.map((format) => {
+      const configuredCount = selectedCategories.filter((item) => item.format_code === format.code).length
+      const percentage = selectedCategories.length ? Math.round((configuredCount / selectedCategories.length) * 100) : 0
+      return { format, configuredCount, percentage }
+    })
+  }, [formats, categories])
 
   const computeRankings = async () => {
     if (!selectedCompetitionId) return
@@ -242,13 +346,26 @@ export default function ChampionsWorkspace() {
 
   const current = selectedCompetition
   const locale = i18n.language === "ar" ? "ar-DZ" : i18n.language === "en" ? "en-US" : "fr-FR"
-  const formatDate = (date: string) => new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric" }).format(new Date(date))
+  const formatDate = (date: string) => {
+    const parsed = new Date(date)
+    return Number.isNaN(parsed.getTime())
+      ? "Date indisponible"
+      : new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric" }).format(parsed)
+  }
+  const formatDateTime = (date: string) => {
+    const parsed = new Date(date)
+    return Number.isNaN(parsed.getTime())
+      ? "Date indisponible"
+      : new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(parsed)
+  }
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: "overview", label: "Vue d’ensemble" },
     { id: "competitions", label: t("competition") },
     { id: "teams", label: t("team") },
     { id: "rankings", label: "Classements" },
+    { id: "sessions", label: "Sessions" },
+    { id: "rewards", label: "Récompenses" },
   ]
 
   const storedUser = getStoredUser()
@@ -323,14 +440,26 @@ export default function ChampionsWorkspace() {
                 <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_24px_rgba(21,50,74,.05)]">
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#087b67]">Formats dynamiques</p>
                   <h2 className="mt-1 font-black text-[#15324a]">Nouvelle expérience de jeu</h2>
-                  <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
-                    {formats.map((format) => (
-                      <div key={format.code} className="min-w-[190px] rounded-xl border border-slate-100 bg-[#f7faf9] p-3">
-                        <p className="text-sm font-black text-[#15324a]">{localizedFormat(format)}</p>
-                        <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-500">{format.description_fr}</p>
-                      </div>
-                    ))}
-                  </div>
+                  {formatProgress.length ? (
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {formatProgress.map(({ format, configuredCount, percentage }) => (
+                        <div key={format.code} className="rounded-xl border border-slate-100 bg-[#f7faf9] p-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-black text-[#15324a]">{localizedFormat(format)}</p>
+                              <p className="mt-1 text-xs text-slate-500">{configuredCount} épreuve{configuredCount > 1 ? "s" : ""} configurée{configuredCount > 1 ? "s" : ""}</p>
+                            </div>
+                            <span className="text-xs font-black text-[#087b67]">{percentage}%</span>
+                          </div>
+                          <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
+                            <div className="h-full rounded-full bg-[#087b67] transition-[width]" style={{ width: `${percentage}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-5 text-sm text-slate-500">Aucun format dynamique disponible.</p>
+                  )}
                 </article>
               </section>
 
@@ -411,6 +540,126 @@ export default function ChampionsWorkspace() {
                 <table className="w-full text-sm"><thead className="bg-slate-50"><tr><th className="px-4 py-3 text-left font-bold text-slate-600">Équipe</th><th className="px-4 py-3 text-left font-bold text-slate-600">Code</th><th className="px-4 py-3 text-left font-bold text-slate-600">Municipalité</th><th className="px-4 py-3 text-left font-bold text-slate-600">Statut</th></tr></thead><tbody>{teams.map((team) => <tr key={team.id} className="border-t border-slate-100"><td className="px-4 py-3 font-bold text-[#15324a]">{localizedName(team)}</td><td className="px-4 py-3 text-slate-500">{team.team_code}</td><td className="px-4 py-3 text-slate-700">{municipalityName(team.municipality_id)}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${team.is_eligible ? "bg-[#e8f7f2] text-[#087b67]" : "bg-slate-100 text-slate-600"}`}>{team.is_eligible ? "Éligible" : "Non éligible"}</span></td></tr>)}</tbody></table>
               </div>
               {!teams.length && <p className="p-10 text-center text-sm text-slate-500">Aucune équipe enregistrée.</p>}
+            </section>
+          )}
+
+          {tab === "sessions" && (
+            <section className="space-y-4">
+              {sessionsLoading ? (
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center text-sm text-slate-500">Chargement des sessions...</div>
+              ) : sessionsError ? (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm font-semibold text-amber-800">{sessionsError}</div>
+              ) : filteredSessions.length ? (
+                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredSessions.map((session) => {
+                    const team = teams.find((item) => item.id === session.team_id)
+                    const syncStatus = session.sync_status?.toLowerCase() || "offline"
+                    return (
+                      <article key={session.id} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_24px_rgba(21,50,74,.05)]">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#dff5ef] text-[#087b67]">
+                            <CalendarDays className="h-5 w-5" />
+                          </div>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${session.is_validated ? "bg-[#e8f7f2] text-[#087b67]" : "bg-amber-100 text-amber-800"}`}>
+                            {session.is_validated ? "Validée" : "À valider"}
+                          </span>
+                        </div>
+                        <h2 className="mt-4 truncate font-black text-[#15324a]">{session.session_code}</h2>
+                        <p className="mt-1 text-sm text-slate-500">{team ? localizedName(team) : "Équipe indisponible"}</p>
+                        <div className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
+                          <p className="flex items-center justify-between gap-3"><span>Début</span><strong className="text-right text-slate-700">{formatDateTime(session.started_at)}</strong></p>
+                          <p className="flex items-center justify-between gap-3"><span>Fin</span><strong className="text-right text-slate-700">{session.ended_at ? formatDateTime(session.ended_at) : "En cours"}</strong></p>
+                          <p className="flex items-center justify-between gap-3"><span>Synchronisation</span><strong className={`rounded-full px-2 py-1 ${syncStatus === "synced" || syncStatus === "synchronized" ? "bg-[#e8f7f2] text-[#087b67]" : "bg-slate-100 text-slate-600"}`}>{syncStatus}</strong></p>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400"><CalendarDays className="h-5 w-5" /></div>
+                  <h2 className="mt-4 font-black text-[#15324a]">Aucune session enregistrée</h2>
+                  <p className="mt-2 text-sm text-slate-500">Les sessions de la compétition sélectionnée apparaîtront ici.</p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {tab === "rewards" && (
+            <section className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]">
+              <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_24px_rgba(21,50,74,.05)]">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#087b67]">Distinctions</p>
+                    <h2 className="mt-1 font-black text-[#15324a]">Récompenses</h2>
+                  </div>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0d7] text-[#9a6419]"><Award className="h-5 w-5" /></span>
+                </div>
+                {rewardsLoading ? (
+                  <p className="mt-5 text-sm text-slate-500">Chargement des récompenses...</p>
+                ) : rewardsError ? (
+                  <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">{rewardsError}</p>
+                ) : rewards.length ? (
+                  <div className="mt-4 space-y-3">
+                    {rewards.map((reward) => (
+                      <div key={reward.id} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-black text-[#15324a]">{localizedReward(reward)}</p>
+                            <p className="mt-1 text-xs text-slate-500">{reward.reward_type} · {reward.level}</p>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${reward.is_active ? "bg-[#e8f7f2] text-[#087b67]" : "bg-slate-200 text-slate-600"}`}>{reward.is_active ? "Active" : "Inactive"}</span>
+                        </div>
+                        {localizedRewardDescription(reward) && <p className="mt-3 text-sm leading-5 text-slate-500">{localizedRewardDescription(reward)}</p>}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-5 rounded-xl border border-dashed border-slate-300 p-8 text-center">
+                    <p className="font-bold text-[#15324a]">Aucune récompense disponible</p>
+                    <p className="mt-1 text-sm text-slate-500">Les badges configurés apparaîtront ici.</p>
+                  </div>
+                )}
+              </article>
+
+              <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_24px_rgba(21,50,74,.05)]">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#087b67]">Attestations</p>
+                    <h2 className="mt-1 font-black text-[#15324a]">Certificats</h2>
+                  </div>
+                  <span className="rounded-full bg-[#e8f7f2] px-3 py-1.5 text-xs font-black text-[#087b67]">{filteredCertificates.length}</span>
+                </div>
+                {certificatesLoading ? (
+                  <p className="mt-5 text-sm text-slate-500">Chargement des certificats...</p>
+                ) : certificatesError ? (
+                  <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">{certificatesError}</p>
+                ) : filteredCertificates.length ? (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {filteredCertificates.map((certificate) => {
+                      const recipientTeam = certificate.recipient_type === "team" ? teams.find((item) => item.id === certificate.recipient_id) : undefined
+                      const recipientName = recipientTeam ? localizedName(recipientTeam) : `${certificate.recipient_type} · ${certificate.recipient_id.slice(0, 8)}`
+                      return (
+                        <div key={certificate.id} className="rounded-xl border border-slate-100 bg-[#f7faf9] p-4">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#087b67] shadow-sm"><Medal className="h-5 w-5" /></div>
+                            <span className={`rounded-full px-2 py-1 text-xs font-bold ${certificate.is_active ? "bg-[#e8f7f2] text-[#087b67]" : "bg-slate-200 text-slate-600"}`}>{certificate.is_active ? "Émis" : "Inactif"}</span>
+                          </div>
+                          <h3 className="mt-3 font-black text-[#15324a]">{localizedCertificate(certificate)}</h3>
+                          <p className="mt-1 text-xs text-slate-500">{recipientName}</p>
+                          <p className="mt-3 text-xs font-bold text-slate-400">{certificate.certificate_code} · {formatDate(certificate.issued_at)}</p>
+                          {certificate.pdf_url && <a href={certificate.pdf_url} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1 text-xs font-black text-[#087b67] hover:underline">Consulter le certificat <ChevronRight className="h-3.5 w-3.5" /></a>}
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="mt-5 rounded-xl border border-dashed border-slate-300 p-10 text-center">
+                    <p className="font-bold text-[#15324a]">Aucun certificat émis</p>
+                    <p className="mt-1 text-sm text-slate-500">Les attestations de la compétition sélectionnée apparaîtront ici.</p>
+                  </div>
+                )}
+              </article>
             </section>
           )}
 
