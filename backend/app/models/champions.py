@@ -211,6 +211,8 @@ class CompetitionCategory(Base):
     max_questions: Mapped[int] = mapped_column(Integer, default=20, nullable=False)
     time_limit_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     weight: Mapped[float] = mapped_column(Numeric(4, 2), default=1.0, nullable=False)
+    format_code: Mapped[str] = mapped_column(String(50), default="quiz", nullable=False)
+    format_config: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     is_active: Mapped[is_active]
 
     competition: Mapped["Competition"] = relationship("Competition", back_populates="competition_categories")
@@ -581,4 +583,3 @@ class Certificate(Base):
 
     def __repr__(self) -> str:
         return f"<Certificate(code={self.certificate_code})>"
-

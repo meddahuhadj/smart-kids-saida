@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, require_superuser
 from app.models.champions import TeamRanking, MunicipalRanking
+from app.models.user import User
 from app.schemas.champions import TeamRankingOut, MunicipalRankingOut
 
 router = APIRouter()
@@ -126,7 +127,7 @@ def compute_rankings(
             db.query(
                 Team.municipality_id,
                 func.sum(ScoreRecord.final_score).label("total_score"),
-                func.count(Team.id).label("team_count"),
+                func.count(func.distinct(Team.id)).label("team_count"),
             )
             .join(ScoreRecord, ScoreRecord.team_id == Team.id)
             .filter(ScoreRecord.competition_id == competition_id)

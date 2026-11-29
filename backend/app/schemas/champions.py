@@ -153,6 +153,8 @@ class CompetitionCategoryBase(BaseModel):
     max_questions: int = 20
     time_limit_minutes: Optional[int] = None
     weight: float = 1.0
+    format_code: str = "quiz"
+    format_config: Optional[dict] = None
     is_active: bool = True
 
 
@@ -164,6 +166,8 @@ class CompetitionCategoryUpdate(BaseModel):
     max_questions: Optional[int] = None
     time_limit_minutes: Optional[int] = None
     weight: Optional[float] = None
+    format_code: Optional[str] = None
+    format_config: Optional[dict] = None
     is_active: Optional[bool] = None
 
 
@@ -497,4 +501,3 @@ class CertificateOut(CertificateBase):
 
     id: UUID
     created_at: Optional[datetime] = None
-

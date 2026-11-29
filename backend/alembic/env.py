@@ -12,6 +12,7 @@ from app.core.config import settings  # noqa: E402
 from app.core.database import Base  # noqa: E402
 import app.models.user  # noqa: F401  ensure models are registered
 import app.models.organization  # noqa: F401  ensure models are registered
+import app.models.champions  # noqa: F401  ensure Champions models are registered
 
 config = context.config
 

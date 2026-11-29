@@ -183,6 +183,42 @@ AGE_CATEGORIES = [
 
 SUBJECTS = [
     {
+        "code": "KNOWLEDGE-GENIUS",
+        "name_ar": "عباقرة المعرفة",
+        "name_fr": "Génie des connaissances",
+        "name_en": "Knowledge Genius",
+    },
+    {
+        "code": "YOUNG-READERS",
+        "name_ar": "تحدي القراء الصغار",
+        "name_fr": "Défi des jeunes lecteurs",
+        "name_en": "Young Readers Challenge",
+    },
+    {
+        "code": "SAIDA-HERITAGE",
+        "name_ar": "ذاكرة وتراث سعيدة",
+        "name_fr": "Mémoire et patrimoine de Saïda",
+        "name_en": "Saïda Memory and Heritage",
+    },
+    {
+        "code": "SCIENCE-CHALLENGE",
+        "name_ar": "التحدي العلمي",
+        "name_fr": "Défi scientifique",
+        "name_en": "Scientific Challenge",
+    },
+    {
+        "code": "DIGITAL-CREATIVITY",
+        "name_ar": "الإبداع الرقمي",
+        "name_fr": "Créativité numérique",
+        "name_en": "Digital Creativity",
+    },
+    {
+        "code": "LANGUAGE-CHALLENGE",
+        "name_ar": "تحدي اللغات",
+        "name_fr": "Défi des langues",
+        "name_en": "Language Challenge",
+    },
+    {
         "code": "GEN-KNOWLEDGE",
         "name_ar": "الثقافة العامة",
         "name_fr": "Culture générale",
