@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { useTranslation } from "react-i18next"
 import { i18n } from "./i18n"
 import Login from "./modules/authentication/Login"
-import Layout from "./components/Layout"
+import Layout from "./components/LayoutClean"
 import TabletHome from "./components/TabletHome"
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
@@ -134,11 +134,6 @@ export default function App() {
           }
         />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
-      </Routes>
-    </BrowserRouter>
-  )
-} element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </BrowserRouter>

@@ -7,9 +7,78 @@ html[dir="rtl"] body {
   text-align: right;
 }
 
+html[dir="rtl"] aside {
+  left: auto;
+  right: 0;
+  border-right: 0;
+  border-left: 1px solid #e5e7eb;
+}
+
+html[dir="rtl"] aside.-translate-x-full {
+  transform: translateX(100%);
+}
+
 body {
   @apply bg-gray-50 text-gray-900 antialiased;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
+}
+
+.dark body {
+  @apply bg-slate-950 text-slate-100;
+}
+
+.dark .bg-white,
+.dark .dark\:bg-slate-900 {
+  background-color: #0f172a !important;
+}
+.dark .bg-gray-50,
+.dark .bg-saida-50,
+.dark .bg-slate-50 {
+  background-color: #020617 !important;
+}
+.dark .text-gray-900,
+.dark .text-\[\#15324a\],
+.dark .text-slate-900 {
+  color: #f8fafc !important;
+}
+.dark .text-gray-600,
+.dark .text-gray-700,
+.dark .text-gray-400,
+.dark .text-slate-500,
+.dark .text-slate-600,
+.dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-200\/80 {
+  border-color: #334155 !important;
+}
+
+.dark .bg-blue-50 {
+  background-color: #172554 !important;
+}
+.dark .border-blue-100 {
+  border-color: #1e40af !important;
+}
+.dark .text-blue-900,
+.dark .text-blue-700,
+.dark .text-blue-600 {
+  color: #bfdbfe !important;
+}
+.dark .bg-red-50 {
+  background-color: #450a0a !important;
+}
+.dark .text-red-700 {
+  color: #fecaca !important;
+}
+.dark .bg-amber-50 {
+  background-color: #451a03 !important;
+}
+.dark .text-amber-800 {
+  color: #fde68a !important;
 }
 
 /* Touch-friendly tap targets */
@@ -19,7 +88,7 @@ button, a, [role="button"] {
 
 /* Focus visible for accessibility */
 :focus-visible {
-  @apply outline-outline ring-2 ring-saida-500 ring-offset-2;
+  @apply outline-none ring-2 ring-blue-500 ring-offset-2;
 }
 
 /* Scrollbar customization (WebKit) */

@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import api from "@/services/api"
 import { setSession } from "@/services/api"
-import { Eye, EyeOff, AlertTriangle, Login as LoginIcon } from "lucide-react"
+import { Eye, EyeOff, AlertTriangle, LogIn as LoginIcon } from "lucide-react"
+import PreferenceControls from "@/components/PreferenceControls"
 
 export default function Login() {
   const [username, setUsername] = useState("")
@@ -11,7 +12,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -28,26 +29,24 @@ export default function Login() {
       })
       const { access_token, refresh_token } = res.data
 
+      localStorage.setItem("saida_access_token", access_token)
+      localStorage.setItem("saida_refresh_token", refresh_token)
+
       const meRes = await api.get("/api/v1/auth/me")
       setSession(access_token, refresh_token, meRes.data)
 
       navigate("/dashboard")
     } catch (err: any) {
-      setError(
-        err.response?.data?.detail || t("invalid_credentials")
-      )
+      const status = err?.response?.status
+      setError(status === 401 || status === 403 ? t("invalid_credentials") : t("error"))
     } finally {
       setLoading(false)
     }
   }
 
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng as any)
-  }
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-saida-50 p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+    <div className="min-h-screen flex items-center justify-center bg-saida-50 p-4 dark:bg-slate-950">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-lg p-8 border border-gray-100 dark:bg-slate-900 dark:border-slate-800">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-3">
             <LoginIcon className="w-8 h-8 text-saida-600" />
@@ -87,7 +86,7 @@ export default function Login() {
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
-                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-saida-500 focus:border-saida-500 outline-none transition-all pr-10"
+                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-saida-500 focus:border-saida-500 outline-none transition-all pe-12 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
                 placeholder={t("enter_password")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -96,7 +95,9 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                aria-label={showPassword ? t("hide_password") : t("show_password")}
+                aria-pressed={showPassword}
               >
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
@@ -106,6 +107,8 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
+            aria-busy={loading}
+            aria-label={loading ? t("loading") : t("sign_in")}
             className="w-full bg-saida-600 hover:bg-saida-700 disabled:bg-gray-300 text-white font-semibold py-3.5 rounded-lg transition-colors flex items-center justify-center gap-2"
           >
             {loading ? (
@@ -123,40 +126,8 @@ export default function Login() {
           </div>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-gray-100 flex justify-between items-center text-xs text-gray-500">
-          <span>{t("language")}</span>
-          <div className="flex gap-2">
-            <button
-              onClick={() => changeLanguage("ar")}
-              className={`px-2 py-1 rounded border ${
-                i18n.language === "ar"
-                  ? "bg-saida-600 text-white border-saida-600"
-                  : "bg-white text-gray-600 border-gray-300"
-              }`}
-            >
-              {t("arabic")}
-            </button>
-            <button
-              onClick={() => changeLanguage("fr")}
-              className={`px-2 py-1 rounded border ${
-                i18n.language === "fr"
-                  ? "bg-saida-600 text-white border-saida-600"
-                  : "bg-white text-gray-600 border-gray-300"
-              }`}
-            >
-              {t("french")}
-            </button>
-            <button
-              onClick={() => changeLanguage("en")}
-              className={`px-2 py-1 rounded border ${
-                i18n.language === "en"
-                  ? "bg-saida-600 text-white border-saida-600"
-                  : "bg-white text-gray-600 border-gray-300"
-              }`}
-            >
-              {t("english")}
-            </button>
-          </div>
+        <div className="mt-8 pt-6 border-t border-gray-100 dark:border-slate-800">
+          <PreferenceControls />
         </div>
       </div>
     </div>

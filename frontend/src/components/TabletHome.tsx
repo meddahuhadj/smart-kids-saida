@@ -1,12 +1,9 @@
-import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useSelector, useDispatch } from "react-redux"
-import { API_BASE_URL } from "@/services/api"
-import { logout } from "@/services/api"
+import { useNavigate } from "react-router-dom"
 import {
   BookOpen,
   GraduationCap,
-  Game2,
+  Gamepad2 as Game2,
   Trophy,
   Video,
   Building,
@@ -18,6 +15,7 @@ import {
   Search,
   Settings,
 } from "lucide-react"
+import PreferenceControls from "./PreferenceControls"
 
 const NAV_ITEMS = [
   { key: "library", label: "digital_library", icon: BookOpen, color: "saida-600" },
@@ -31,45 +29,31 @@ const NAV_ITEMS = [
 ]
 
 export default function TabletHome() {
-  const [sidebarOpen, setSidebarOpen] = useState(true)
-  const { t, i18n } = useTranslation()
-  const dispatch = useDispatch()
-
-  const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng as any)
-  }
+  const { t } = useTranslation()
+  const navigate = useNavigate()
 
   const handleLogout = () => {
     localStorage.removeItem("saida_access_token")
     localStorage.removeItem("saida_refresh_token")
     localStorage.removeItem("saida-user")
-    window.location.href = "/login"
+    navigate("/login", { replace: true })
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gray-50 flex flex-col dark:bg-slate-950">
       {/* Top bar */}
-      <header className="flex items-center justify-between p-4 bg-white border-b border-gray-200">
+      <header className="flex items-center justify-between p-4 bg-white border-b border-gray-200 dark:bg-slate-950 dark:border-slate-800">
         <div className="flex items-center gap-3">
           <BookOpen className="w-6 h-6 text-saida-600" />
           <span className="text-xl font-bold text-gray-900">{t("app_name")}</span>
         </div>
 
         <div className="flex items-center gap-2">
-          {["ar", "fr", "en"].map((lng) => (
-            <button
-              key={lng}
-              onClick={() => changeLanguage(lng)}
-              className={`p-2 rounded bg-${
-                i18n.language === lng ? "saida-100 text-saida-700 border-saida-600" : "bg-white text-gray-600 border-gray-300"
-              } text-xs`}
-            >
-              {lng.toUpperCase()}
-            </button>
-          ))}
+          <PreferenceControls compact />
           <button
             onClick={handleLogout}
             className="p-2 rounded text-red-500 hover:bg-red-50"
+            aria-label={t("logout")}
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -80,17 +64,19 @@ export default function TabletHome() {
       <main className="flex-1 p-6 overflow-y-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           {NAV_ITEMS.map((item) => (
-            <div
+            <button
+              type="button"
               key={item.key}
-              className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:hover:border-saida-500 transition-colors cursor-pointer"
-              onClick={() => window.location.hash = `/${item.key}`}
+              className="min-h-32 w-full text-start bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:border-saida-500 focus-visible:ring-2 focus-visible:ring-saida-500 transition-colors dark:bg-slate-900 dark:border-slate-700"
+              onClick={() => navigate(`/${item.key}`)}
+              aria-label={`${t(item.label)} — ${t("module_coming_soon")}`}
             >
               <div className="flex items-center gap-3 mb-3">
                 <item.icon className={`w-6 h-6 text-${item.color}`} />
                 <span className="text-lg font-medium text-gray-900">{t(item.label)}</span>
               </div>
-              <p className="text-sm text-gray-500">{t(`module_coming_soon`)}</p>
-            </div>
+              <p className="text-sm text-gray-500 dark:text-slate-400">{t(`module_coming_soon`)}</p>
+            </button>
           ))}
         </div>
 
@@ -99,10 +85,10 @@ export default function TabletHome() {
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="bg-saida-50 rounded-xl p-6 border border-gray-100"
+              className="bg-saida-50 rounded-xl p-6 border border-gray-100 dark:bg-slate-900 dark:border-slate-700"
             >
-              <p className="text-sm font-medium text-gray-500">Metric {i}</p>
-              <p className="text-2xl font-bold text-gray-900 mt-1">0</p>
+              <p className="text-sm font-medium text-gray-500 dark:text-slate-400">{t("metric")} {i}</p>
+              <p className="text-2xl font-bold text-gray-900 mt-1 dark:text-slate-100">0</p>
             </div>
           ))}
         </div>
@@ -113,9 +99,7 @@ export default function TabletHome() {
             {t("tablet_home")}
           </h2>
           <p className="text-blue-700">
-            SMART KIDS SAÏDA — Plateforme unifiée d'éducation numérique pour les
-            bibliothèques publiques de la Wilaya de Saïda. Sélectionnez un module
-            ci-dessus pour accéder aux services éducatifs.
+            {t("tablet_description")}
           </p>
           <p className="text-blue-600 mt-4">
             {t("offline_mode")} : {t("online_mode")}
@@ -124,31 +108,31 @@ export default function TabletHome() {
       </main>
 
       {/* Bottom navigation bar */}
-      <footer className="p-4 bg-white border-t border-gray-200">
-        <div className="flex justify-around text-sm text-gray-500">
-          <div>
+      <footer className="p-4 bg-white border-t border-gray-200 dark:bg-slate-950 dark:border-slate-800">
+        <nav aria-label={t("mobile_navigation")} className="flex justify-around text-sm text-gray-500 dark:text-slate-400">
+          <button type="button" onClick={() => navigate("/library")} className="flex flex-col items-center">
             <BookOpen className="w-4 h-4 mb-1" />
             <span>{t("digital_library")}</span>
-          </div>
-          <div>
+          </button>
+          <button type="button" onClick={() => navigate("/elearning")} className="flex flex-col items-center">
             <GraduationCap className="w-4 h-4 mb-1" />
             <span>{t("e_learning")}</span>
-          </div>
-          <div>
+          </button>
+          <button type="button" onClick={() => navigate("/games")} className="flex flex-col items-center">
             <Game2 className="w-4 h-4 mb-1" />
             <span>{t("educational_games")}</span>
-          </div>
-        </div>
-        <div className="flex justify-around text-sm text-gray-500 mt-2">
-          <div>
+          </button>
+        </nav>
+        <nav aria-label={t("more_navigation")} className="flex justify-around text-sm text-gray-500 dark:text-slate-400 mt-2">
+          <button type="button" onClick={() => navigate("/champions")} className="flex flex-col items-center">
             <Trophy className="w-4 h-4 mb-1" />
             <span>{t("champions")}</span>
-          </div>
-          <div>
+          </button>
+          <button type="button" onClick={() => navigate("/virtual")} className="flex flex-col items-center">
             <Video className="w-4 h-4 mb-1" />
             <span>{t("virtual_classes")}</span>
-          </div>
-        </div>
+          </button>
+        </nav>
       </footer>
     </div>
   )
